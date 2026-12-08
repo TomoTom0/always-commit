@@ -188,24 +188,43 @@ export async function checkCommitExists(hash: string): Promise<boolean> {
     }
 }
 
+const ALCOM_MARKER = '--alcom--';
+// findBaseCommit が 1 回の git log で読む commit 数。snapshot がこれを超えて連続する場合は page を送って続行する
+const BASE_SCAN_PAGE_SIZE = 500;
+const FIELD_SEPARATOR = '\x1f';
+
 export function isAlcomCommit(message: string): boolean {
-    return message.includes('--alcom--');
+    // snapshot は常に subject 行が marker で始まる形で作られる（save を参照）。
+    // subject の途中や本文に marker を含むだけの commit（例: GitHub の squash-merge が本文に
+    // commit 一覧 `* --alcom-- ...` を載せる場合）は snapshot ではない。
+    return message.startsWith(ALCOM_MARKER);
 }
 
 export async function findBaseCommit(): Promise<string> {
     try {
         const startHash = await getCurrentHead();
-        const baseHash = await git.raw([
-            'log',
-            '--first-parent',
-            '--fixed-strings',
-            '--grep=--alcom--',
-            '--invert-grep',
-            '-n', '1',
-            '--format=%H',
-            startHash,
-        ]);
-        return baseHash.trim() || EMPTY_TREE;
+        let skip = 0;
+        // HEAD から first-parent で遡り、subject 行が marker で始まらない最初の commit を base にする。
+        // `git log --grep` は本文にもマッチするため使わない（isAlcomCommit と同じ判定に寄せる）。
+        while (true) {
+            const rawLog = await git.raw([
+                'log',
+                '--first-parent',
+                `--format=%H${FIELD_SEPARATOR}%s`,
+                `-n ${BASE_SCAN_PAGE_SIZE}`,
+                `--skip=${skip}`,
+                startHash,
+            ]);
+            const lines = rawLog.split('\n').filter(line => line.length > 0);
+            if (lines.length === 0) return EMPTY_TREE; // すべての commit が snapshot
+            for (const line of lines) {
+                const separatorIndex = line.indexOf(FIELD_SEPARATOR);
+                const hash = separatorIndex === -1 ? line : line.slice(0, separatorIndex);
+                const subject = separatorIndex === -1 ? '' : line.slice(separatorIndex + 1);
+                if (!isAlcomCommit(subject)) return hash;
+            }
+            skip += lines.length;
+        }
     } catch {
         return EMPTY_TREE;
     }
