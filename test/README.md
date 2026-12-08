@@ -15,6 +15,7 @@ test/
 ├── helpers.ts                                # 共通ヘルパー（spawnSync ベースのalcom実行・git操作）
 ├── setup.test.ts                             # setup コマンド（src/setup.ts 直import）
 ├── state.test.ts                             # 状態管理（src/state.ts 直import）
+├── git.test.ts                               # gitユーティリティ（src/git.ts 直import: isAlcomCommit など）
 ├── docs.test.ts                              # docs コマンド
 └── verify_*.test.ts                          # 統合テスト（CLI経由で src/index.ts をtsxで実行）
 ```
@@ -41,6 +42,8 @@ test/
   - hookスクリプト配置・settings.json更新
 - **リカバリ** (`verify_recovery`, `verify_advanced_recovery`)
   - git履歴からのセッション復元
+- **snapshot 判定** (`verify_squash_merge_body`, `git.test`)
+  - subject 行が `--alcom--` で始まるコミットのみを snapshot として扱うこと（本文に `--alcom--` 行を含む squash-merge commit 等を誤検出しないこと）
 
 ## テストヘルパー (`helpers.ts`)
 
@@ -58,7 +61,7 @@ test/
 | finish/save/undo/redo の挙動変更 | 対応する `verify_*.test.ts` の更新・追加 |
 | 状態ファイル（`state.ts`）の構造変更 | `state.test.ts` の更新 |
 | `src/setup.ts` の変更 | `setup.test.ts` の更新 |
-| リカバリ・baseCommit探索ロジックの変更 | `verify_recovery`, `verify_advanced_recovery`, `state.test.ts` の確認 |
+| リカバリ・baseCommit探索ロジックの変更 | `verify_recovery`, `verify_advanced_recovery`, `verify_squash_merge_body`, `git.test`, `state.test.ts` の確認 |
 | エラーメッセージ・出力フォーマットの変更 | `verify_output_improvements.test.ts` の更新 |
 
 ## 注意事項
