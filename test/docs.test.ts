@@ -2,13 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { isolatedEnv } from './helpers';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(__dirname, '..', 'src', 'index.ts');
 const TSX = path.join(__dirname, '..', 'node_modules', '.bin', 'tsx');
 
 function runDocs(...args: string[]) {
-    return spawnSync(TSX, [CLI, 'docs', ...args], { encoding: 'utf-8' });
+    // docs command は git を実行しないが、sh() を通らずに直接起動する子 process にも隔離と同じ env を渡す
+    return spawnSync(TSX, [CLI, 'docs', ...args], { encoding: 'utf-8', env: isolatedEnv() });
 }
 
 describe('docs command', () => {
