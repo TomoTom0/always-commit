@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { alcom, alcomOrThrow, gitInit, shOrThrow, ROOT, TSX } from './helpers';
+import { alcom, alcomOrThrow, gitInit, isolatedEnv, shOrThrow, ROOT, TSX } from './helpers';
 
 test('undo shows remaining snapshot count and status summary on stderr', async () => {
     const tmpDir = await mkdtemp(join(tmpdir(), 'alcom-undo-summary-'));
@@ -390,7 +390,7 @@ test('CODING_AGENT_ROOT overrides working directory', async () => {
         const result = spawnSync(TSX, [join(ROOT, 'src', 'index.ts'), 'status', '--short'], {
             cwd: workDir,
             encoding: 'utf-8',
-            env: { ...process.env, CODING_AGENT_ROOT: tmpDir },
+            env: isolatedEnv({ CODING_AGENT_ROOT: tmpDir }),
         });
 
         expect(result.status).toBe(0);
@@ -409,7 +409,7 @@ test('CODING_AGENT_ROOT with missing .git produces error', async () => {
         const result = spawnSync(TSX, [join(ROOT, 'src', 'index.ts'), 'status'], {
             cwd: workDir,
             encoding: 'utf-8',
-            env: { ...process.env, CODING_AGENT_ROOT: tmpDir },
+            env: isolatedEnv({ CODING_AGENT_ROOT: tmpDir }),
         });
 
         expect(result.status).not.toBe(0);

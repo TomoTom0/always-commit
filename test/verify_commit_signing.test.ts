@@ -4,15 +4,15 @@ import { tmpdir } from 'node:os';
 import { mkdtemp, rm, writeFile, mkdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { alcomOrThrow, gitInit, shOrThrow } from './helpers';
+import { alcomOrThrow, gitInit, isolatedEnv, shOrThrow } from './helpers';
 
 function gitSshSigningAvailable(): boolean {
     try {
-        const r = spawnSync('ssh-keygen', ['-V'], { encoding: 'utf-8' });
+        const r = spawnSync('ssh-keygen', ['-V'], { encoding: 'utf-8', env: isolatedEnv() });
         const sshAvailable = r.status === 0 || /usage/i.test(r.stderr) || /unknown/i.test(r.stderr);
         if (!sshAvailable) return false;
 
-        const gitVer = spawnSync('git', ['--version'], { encoding: 'utf-8' });
+        const gitVer = spawnSync('git', ['--version'], { encoding: 'utf-8', env: isolatedEnv() });
         const match = gitVer.stdout.match(/git version (\d+)\.(\d+)/);
         if (match) {
             const major = parseInt(match[1], 10);

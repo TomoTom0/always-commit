@@ -1,0 +1,8 @@
+# test/helpers.ts が GIT_CONFIG_GLOBAL に固定する、test 用の最小 global config。
+# 実行者の ~/.gitconfig (core.hooksPath、commit.gpgsign 等) を test が作る sandbox repo の
+# git 実行に継承させないためにある。実 repo の commit / push には使わない。
+[user]
+	name = Sandbox User
+	email = sandbox@example.com
+[init]
+	defaultBranch = main
